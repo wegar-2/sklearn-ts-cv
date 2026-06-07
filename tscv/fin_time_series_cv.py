@@ -12,20 +12,33 @@ class FinTimeSeriesCV(BaseCrossValidator):
     def __init__(
             self,
             test_size: int | pd.Timedelta,
+            first_test_start: pd.Timestamp,
+            last_test_end: pd.Timestamp,
             min_train_size: int | pd.Timedelta,
+            step_size: int | pd.Timedelta | None = None,
             n_splits: int | None = None,
             max_train_size: int | pd.Timedelta | None = None,
-            step_size: int | pd.Timedelta | None = None,
             embargo: int | pd.Timedelta | None = 0,
             purge_horizon: int | pd.Timedelta | None = 0
     ):
-        self.n_splits = n_splits
         self.test_size = test_size
+
+        self.first_test_start = first_test_start
+        self.last_test_end = last_test_end
+        self.n_splits = n_splits
+        self.step_size = step_size
+
         self.min_train_size = min_train_size
         self.max_train_size = max_train_size
-        self.step_size = step_size if step_size is not None else test_size
         self.embargo = embargo
         self.purge_horizon = purge_horizon
+
+    def _validate_n_splits(self):
+        if self.step_size is None and self.n_splits is None:
+            raise ValueError("Params: step_size and n_splits are both None! ")
+        if self.step_size is not None and self.n_splits is not None:
+            raise ValueError("Params: step_size and n_splits are both defined! "
+                             "pass only one. ")
 
     def get_n_splits(self, X=None, y=None, groups=None):
         return self.n_splits
@@ -163,4 +176,3 @@ class FinTimeSeriesCV(BaseCrossValidator):
 
         earliest_train_time = pred_times.iloc[train_idx[0]]
         return test_start_time - earliest_train_time >= self.min_train_size
-
